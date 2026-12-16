@@ -41,6 +41,16 @@ and reuses. `with g.timed("observe"):` records those deltas in a history
 span. This research implementation uses Python recursion and retains
 the graph for the engine lifetime. It has no graph garbage collector.
 
+## Install v0.1.0
+
+This release targets [Adapton consensus v4](https://github.com/Adapton/adapton-consensus/tree/v4).
+
+Install directly from the tagged source with Git and pip.
+
+```sh
+python -m pip install 'adapton-py @ git+https://github.com/Adapton/adapton-py.git@v0.1.0'
+```
+
 ## Crossover plots
 
 For 32,768 values and 16 edits, the DCG took 1.15× as much time as repeated sorting for **full output**
