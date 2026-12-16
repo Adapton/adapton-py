@@ -9,7 +9,11 @@ def leaf(g, cell):
     return sorted(g.get(cell))
 
 def join(g, left, right, cap):
-    return list(islice(merge(g.force(left), g.force(right)), cap))
+    a, b = g.force(left), g.force(right)
+    if len(a) + len(b) <= cap:
+        # Let the native adaptive sort merge the two already sorted runs.
+        return sorted(a + b)
+    return list(islice(merge(a, b), cap))
 
 def incremental(xs, edits, cap):
     g = Engine()

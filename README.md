@@ -53,8 +53,8 @@ python -m pip install 'adapton-py @ git+https://github.com/Adapton/adapton-py.gi
 
 ## Crossover plots
 
-For 32,768 values and 16 edits, the DCG took 1.15× as much time as repeated sorting for **full output**
-(132.42 vs 115.05 ms). Requesting just the first 256 took 20.50 ms.
+For 32,768 values and 16 edits, the DCG ran 2.95× as fast as repeated sorting for **full output**
+(46.75 vs 138.08 ms). Requesting just the first 256 took 29.98 ms.
 
 Each point includes the initial demand and all subsequent edits and demands.
 The dashed orange line sorts the whole input from scratch each time.
@@ -74,10 +74,10 @@ crossover through edit 16. The last four columns are total milliseconds at edit 
 
 | Values | First 256 | First 10% | All | Sort ms | 256 ms | 10% ms | All ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 4,096 | 4 | 2 | — | 12.05 | 4.43 | 5.67 | 16.01 |
-| 8,192 | 1 | 2 | — | 30.26 | 6.34 | 11.67 | 36.23 |
-| 16,384 | 1 | 4 | — | 60.27 | 13.66 | 26.09 | 67.80 |
-| 32,768 | 1 | 4 | — | 115.05 | 20.50 | 49.13 | 132.42 |
+| 4,096 | 1 | 2 | 1 | 11.58 | 3.88 | 7.40 | 5.28 |
+| 8,192 | 2 | 2 | 1 | 25.11 | 6.47 | 9.33 | 9.53 |
+| 16,384 | 1 | 2 | 1 | 62.04 | 14.33 | 20.26 | 24.15 |
+| 32,768 | 2 | 2 | 2 | 138.08 | 29.98 | 44.20 | 46.75 |
 
 This [benchmark](bench/) uses a balanced merge tree with 256-value leaves.
 It follows the [Rust crossover plots](https://github.com/Adapton/adapton-rs#crossover-plots)
@@ -102,7 +102,10 @@ Each checkpoint starts a fresh graph. Input values follow the Park–Miller
 recurrence (multiplier 48271). Edit i, starting at zero, writes −i−1 to
 block (11 + 37i) modulo the block count. The 10% demand rounds down.
 [Raw nanoseconds](bench/samples.csv) include runtime and GC noise.
-The graph merges prefixes with heapq.merge.
+When both sorted child runs fit within the demand, the benchmark uses
+`sorted(a + b)` to merge them with Python's adaptive sort. Otherwise it takes
+only the requested prefix from `heapq.merge`. The from-scratch baseline
+still sorts the entire input at each step.
 
 Measured on a shared Linux Xeon Platinum 8573C host with CPython 3.12.16.
 Use these results for comparisons within this port. Near ties can change
