@@ -13,3 +13,7 @@ dependencies = []
 
 [tool.setuptools]
 packages = ["adapton"]
+
+[project.urls]
+Repository = "https://github.com/Adapton/adapton-py"
+Issues = "https://github.com/Adapton/adapton-py/issues"

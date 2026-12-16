@@ -29,3 +29,20 @@ jobs:
           python3 -m pip install .
           python3 -I -m unittest discover -s tests
           python3 -I tests/check.py ../consensus | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
+  tag:
+    needs: consensus
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event.before == '310c5f8bd51beb5a6de77cae239e434840a5db85' &&
+      startsWith(github.event.head_commit.message, 'Release v0.1.0 for consensus v4')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create v0.1.0 on the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref=refs/tags/v0.1.0 -f sha="$GITHUB_SHA"
