@@ -1,0 +1,31 @@
+name: Python
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  consensus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: self
+          persist-credentials: false
+      - id: standard
+        run: echo "ref=$(head -1 self/consensus-ref)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: Adapton/adapton-consensus
+          ref: ${{ steps.standard.outputs.ref }}
+          path: consensus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require consensus v4
+        run: test "$(cat consensus/standard/VERSION)" = 4
+      - working-directory: self
+        shell: bash
+        run: |
+          python3 -m pip install .
+          python3 -I -m unittest discover -s tests
+          python3 -I tests/check.py ../consensus | tee -a "$GITHUB_STEP_SUMMARY"
