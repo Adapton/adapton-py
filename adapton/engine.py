@@ -17,6 +17,17 @@ def call(outer: str, name: str) -> str:
     return f"{outer}({name})" if outer else name
 
 
+def _same(a, b):
+    """Python equality alone conflates 1 and True, even inside thunk keys."""
+    if type(a) is not type(b):
+        return False
+    if a is b:
+        return True
+    if isinstance(a, tuple):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
 def identity(x):
     return x
 
@@ -225,8 +236,8 @@ class Engine:
     @staticmethod
     def _holds(e, n):
         if e.kind == "put":
-            return e.seen == n.key
-        return e.kind == "get" and n.body is None and e.seen == e.project(n.key)
+            return _same(e.seen, n.key)
+        return e.kind == "get" and n.body is None and _same(e.seen, e.project(n.key))
 
     def _signal(self, n):
         # Visit each reader set in insertion order, then follow force edges
@@ -256,14 +267,16 @@ class Engine:
         old = self._nodes.get(x)
         if old and (old.body is None) != (body is None):
             raise TypeError(f"Conflicting node kinds for {x}")
-        changed = old is None or old.key != key
+        changed = old is None or not _same(old.key, key)
         if changed:
             n = Node((x, "Now", self._clock), key, self._scope, body)
             if old:
+                if old in self._stack:
+                    raise ValueError(f"Cannot replace active thunk {x}")
                 for e in self._readers[x].values():
                     if (
                         e.kind == "put"
-                        and e.seen != key
+                        and not _same(e.seen, key)
                         and any(f.id == e.source for f in self._stack)
                     ):
                         raise ValueError(f"Conflicting allocation of {x}")
@@ -290,7 +303,7 @@ class Engine:
                 if e.kind == "force":
                     # Recursive demand may replace this observation.
                     seen = e.seen
-                    if self._demand(target, e) != seen or any(
+                    if not _same(self._demand(target, e), seen) or any(
                         a.dirty for a in target.trace
                     ):
                         return False

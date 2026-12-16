@@ -45,7 +45,7 @@ the graph for the engine lifetime. It has no graph garbage collector.
 
 ```sh
 git clone https://github.com/Adapton/adapton-consensus.git ../consensus
-git -C ../consensus checkout db1d6eec3a7b597cdb40956d34e5b89cebe279af
+git -C ../consensus checkout 13f25038fbc65cb9e0bd8f425cfeee2b8fafd87b
 python -m pip install .
 python -I -m unittest discover -s tests
 python -I tests/check.py ../consensus
@@ -56,8 +56,8 @@ both list-tree edit paths with and without sorting. The original linear-scan
 merge sort remains available for v3. The driver passes
 the resulting histories and outputs to the upstream checker. Only the
 implementation name list changes in memory. The experiments receive the
-input specification alone. CI follows `consensus-ref` and checks all five
-experiments at the pinned v4 revision above when main is still v3.
+input specification alone. CI follows `consensus-ref` and requires v4
+with all five experiment names and modes.
 
 The experiment algorithms are adapted to Python from
 [adapton-ml](https://github.com/Adapton/adapton-ml) and the

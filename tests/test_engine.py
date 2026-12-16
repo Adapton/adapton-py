@@ -6,6 +6,22 @@ from adapton import Engine
 
 
 class EngineTests(unittest.TestCase):
+    def test_type_changes_survive_repair(self):
+        g = Engine()
+        x = g.cell("x", (1,))
+        child = g.thunk("child", lambda: g.get(x)[0])
+        view = g.thunk("view", lambda: type(g.force(child)).__name__)
+        self.assertEqual(g.force(view), "int")
+        g.put(x, (True,))
+        self.assertEqual(g.force(view), "bool")
+        self.assertEqual(g.memo("key", str, 1), "1")
+        self.assertEqual(g.memo("key", str, True), "True")
+
+    def test_active_replacement(self):
+        g = Engine()
+        with self.assertRaisesRegex(ValueError, "active thunk"):
+            g.memo("self", lambda: g.thunk("self", int))
+
     def test_projected_repair(self):
         for logging in (False, True):
             with self.subTest(history=logging):
