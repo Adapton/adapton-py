@@ -74,10 +74,10 @@ crossover through edit 16. The last four columns are total milliseconds at edit 
 
 | Values | First 256 | First 10% | All | Sort ms | 256 ms | 10% ms | All ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 4,096 | 1 | 2 | 1 | 11.58 | 3.88 | 7.40 | 5.28 |
-| 8,192 | 2 | 2 | 1 | 25.11 | 6.47 | 9.33 | 9.53 |
-| 16,384 | 1 | 2 | 1 | 62.04 | 14.33 | 20.26 | 24.15 |
-| 32,768 | 2 | 2 | 2 | 138.08 | 29.98 | 44.20 | 46.75 |
+| 4,096 | 1 | 4 | — | 18.43 | 7.06 | 8.96 | 27.87 |
+| 8,192 | 1 | 4 | — | 41.09 | 10.81 | 22.72 | 59.10 |
+| 16,384 | 2 | 8 | — | 80.61 | 20.03 | 55.03 | 121.15 |
+| 32,768 | 2 | 4 | — | 172.49 | 40.51 | 86.88 | 264.11 |
 
 This [benchmark](bench/) uses a balanced merge tree with 256-value leaves.
 It follows the [Rust crossover plots](https://github.com/Adapton/adapton-rs#crossover-plots)
@@ -102,10 +102,9 @@ Each checkpoint starts a fresh graph. Input values follow the Park–Miller
 recurrence (multiplier 48271). Edit i, starting at zero, writes −i−1 to
 block (11 + 37i) modulo the block count. The 10% demand rounds down.
 [Raw nanoseconds](bench/samples.csv) include runtime and GC noise.
-When both sorted child runs fit within the demand, the benchmark uses
-`sorted(a + b)` to merge them with Python's adaptive sort. Otherwise it takes
-only the requested prefix from `heapq.merge`. The from-scratch baseline
-still sorts the entire input at each step.
+Every internal node takes up to the requested number of values from
+`heapq.merge` with `islice`, including at full demand. The leaves and
+the from-scratch baseline use `sorted`.
 
 Measured on a shared Linux Xeon Platinum 8573C host with CPython 3.12.16.
 Use these results for comparisons within this port. Near ties can change
