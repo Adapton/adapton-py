@@ -10,9 +10,7 @@ def leaf(g, cell):
 
 def join(g, left, right, cap):
     a, b = g.force(left), g.force(right)
-    if len(a) + len(b) <= cap:
-        # Let the native adaptive sort merge the two already sorted runs.
-        return sorted(a + b)
+    # Use the same forward merge at every demand, including All.
     return list(islice(merge(a, b), cap))
 
 def incremental(xs, edits, cap):
