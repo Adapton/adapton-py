@@ -1,6 +1,4 @@
 """Run against the local package with PYTHONPATH=."""
-from heapq import merge
-from itertools import islice
 import sys
 from time import perf_counter_ns
 from adapton import Engine
@@ -10,8 +8,11 @@ def leaf(g, cell):
 
 def join(g, left, right, cap):
     a, b = g.force(left), g.force(right)
-    # Use the same forward merge at every demand, including All.
-    return list(islice(merge(a, b), cap))
+    # Timsort can merge two ascending runs in native code.
+    out = a + b
+    out.sort()
+    del out[cap:]
+    return out
 
 def incremental(xs, edits, cap):
     g = Engine()
