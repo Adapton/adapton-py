@@ -1,5 +1,11 @@
 name: Python
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', '**/*.svg', '**/*.png']
+  pull_request:
+    paths-ignore: ['**/*.md', '**/*.svg', '**/*.png']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -21,8 +27,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Require consensus v4
-        run: test "$(cat consensus/standard/VERSION)" = 4
+      - name: Require consensus v6
+        run: test "$(cat consensus/standard/VERSION)" = 6
       - working-directory: self
         shell: bash
         run: |

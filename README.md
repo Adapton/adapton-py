@@ -119,23 +119,22 @@ python3 bench/plot.py
 The plot script regenerates the SVGs and prints the replacement table rows.
 </details>
 
-## Consensus v4
+## Consensus v6
 
 ```sh
 git clone https://github.com/Adapton/adapton-consensus.git ../consensus
-git -C ../consensus checkout 13f25038fbc65cb9e0bd8f425cfeee2b8fafd87b
+git -C ../consensus checkout "$(cat consensus-ref)"
 python -m pip install .
 python -I -m unittest discover -s tests
 python -I tests/check.py ../consensus
 ```
 
-Version 4 checks five experiments, the small type-checking example and
-both list-tree edit paths with and without sorting. The original linear-scan
-merge sort remains available for v3. The driver passes
-the resulting histories and outputs to the upstream checker. Only the
-implementation name list changes in memory. The experiments receive the
-input specification alone. CI follows `consensus-ref` and requires v4
-with all five experiment names and modes.
+CI follows `consensus-ref`. Version 6 keeps the five v4 experiments and adds
+two rename histories and the six-slot scope trace. The full check also runs
+155 bounded chunking configurations through this engine, comparing all
+4,499 demand outputs and normalized history fingerprints with the shared
+standard. No timing threshold applies. Pass experiment names after the
+checkout path to run just those manifest cases.
 
 The experiment algorithms are adapted to Python from
 [adapton-ml](https://github.com/Adapton/adapton-ml) and the
