@@ -53,8 +53,11 @@ python -m pip install 'adapton-py @ git+https://github.com/Adapton/adapton-py.gi
 
 ## Crossover plots
 
-For 32,768 values and 16 edits, the DCG ran 2.95× as fast as repeated sorting for **full output**
-(46.75 vs 138.08 ms). Requesting just the first 256 took 29.98 ms.
+For 32,768 values and 16 edits, the DCG produced **full output** in
+39.20 ms versus 139.19 ms for repeated sorting (3.55× speedup).
+Requesting just the first 256 took 21.13 ms.
+[Report 013](https://adapton.github.io/adapton-reports/013/#cumulative)
+compares the original and revised merge strategies in a separate run.
 
 Each point includes the initial demand and all subsequent edits and demands.
 The dashed orange line sorts the whole input from scratch each time.
@@ -74,10 +77,10 @@ crossover through edit 16. The last four columns are total milliseconds at edit 
 
 | Values | First 256 | First 10% | All | Sort ms | 256 ms | 10% ms | All ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 4,096 | 1 | 4 | — | 18.43 | 7.06 | 8.96 | 27.87 |
-| 8,192 | 1 | 4 | — | 41.09 | 10.81 | 22.72 | 59.10 |
-| 16,384 | 2 | 8 | — | 80.61 | 20.03 | 55.03 | 121.15 |
-| 32,768 | 2 | 4 | — | 172.49 | 40.51 | 86.88 | 264.11 |
+| 4,096 | 1 | 1 | 1 | 12.94 | 2.72 | 3.03 | 5.61 |
+| 8,192 | 2 | 2 | 1 | 35.04 | 5.78 | 9.20 | 12.75 |
+| 16,384 | 1 | 1 | 1 | 69.68 | 16.32 | 9.37 | 26.24 |
+| 32,768 | 1 | 1 | 1 | 139.19 | 21.13 | 23.81 | 39.20 |
 
 This [benchmark](bench/) uses a balanced merge tree with 256-value leaves.
 It follows the [Rust crossover plots](https://github.com/Adapton/adapton-rs#crossover-plots)
@@ -88,10 +91,13 @@ and reuse. Only the full-output comparison asks both strategies for the same res
 <details>
 <summary>Method, raw timings and reproduction</summary>
 
-Each leaf sorts its block. Each internal thunk merges up to the requested
-prefix length. Each edit replaces one block with a copy whose first value is
+Each leaf sorts its block. Each internal thunk concatenates its two sorted
+children into a new list, calls `list.sort()` to merge the runs in native
+code, then trims the result to the requested length. Even a short prefix
+requires merging both child lists.
+Each edit replaces one block with a copy whose first value is
 a new minimum. This changes every requested prefix. The baseline uses
-sorted. Both start with prepared blocks and edits.
+`sorted`. Both start with prepared blocks and edits.
 Timing includes applying edits and retaining each output, excludes input
 generation and verification, and uses history off. Every prefix was checked
 element for element against the corresponding fresh sort after timing.
@@ -102,9 +108,6 @@ Each checkpoint starts a fresh graph. Input values follow the Park–Miller
 recurrence (multiplier 48271). Edit i, starting at zero, writes −i−1 to
 block (11 + 37i) modulo the block count. The 10% demand rounds down.
 [Raw nanoseconds](bench/samples.csv) include runtime and GC noise.
-Every internal node takes up to the requested number of values from
-`heapq.merge` with `islice`, including at full demand. The leaves and
-the from-scratch baseline use `sorted`.
 
 Measured on a shared Linux Xeon Platinum 8573C host with CPython 3.12.16.
 Use these results for comparisons within this port. Near ties can change
