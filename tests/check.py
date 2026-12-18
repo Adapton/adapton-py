@@ -19,7 +19,7 @@ def main(repo, *names):
     failed = False
     experiments = json.loads((root / "experiments.json").read_text())
     version = (root / "standard" / "VERSION").read_text().strip()
-    if version in ("4", "6"):
+    if version in ("4", "6", "7"):
         required = {
             "typecheck": ("typecheck", None),
             "listtree-list": ("listtree", "list"),
@@ -27,7 +27,7 @@ def main(repo, *names):
             "mergesort-list": ("listtree", "sort-list"),
             "mergesort-tree": ("listtree", "sort-tree"),
         }
-        if version == "6":
+        if version in ("6", "7"):
             required.update(
                 {
                     "typecheck-rename-8": ("rename", None),
@@ -61,15 +61,17 @@ def main(repo, *names):
             )
             print(report, flush=True)
             failed |= not ok or summary.get("python") != "agrees"
-    if version == "6" and not names:
+    if version in ("6", "7") and not names:
         import check_grid, grid
 
-        fixtures = json.loads((root / "standard" / "grid.json").read_text())
-        if len(fixtures) != 155 or set(fixtures) != {c[0] for c in grid.cases()}:
+        cases = list(grid.standard_cases() if version == "7" else grid.cases())
+        fixtures = grid.standard_fixtures() if version == "7" else json.loads((root / "standard" / "grid.json").read_text())
+        count, demands = (167, 4831) if version == "7" else (155, 4499)
+        if len(fixtures) != count or sum(c[-1] for c in cases) != demands or set(fixtures) != {c[0] for c in cases}:
             raise ValueError("incomplete grid")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "python.json"
-            for case in grid.cases():
+            for case in cases:
                 program, expected = grid.compile_case(case)
                 rows, history = grid_case(program)
                 if rows != expected:
@@ -77,7 +79,7 @@ def main(repo, *names):
                 path.write_text(json.dumps(history))
                 if check_grid.fingerprint(path) != fixtures[case[0]]:
                     raise ValueError(f"{case[0]}: history mismatch")
-        print("155 bounded histories and 4499 demands agree.")
+        print(f"{count} bounded histories and {demands} demands agree.")
     return failed or not seen or bool(set(names) - seen)
 
 
