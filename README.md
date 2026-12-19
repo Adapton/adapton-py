@@ -41,14 +41,12 @@ and reuses. `with g.timed("observe"):` records those deltas in a history
 span. This research implementation uses Python recursion and retains
 the graph for the engine lifetime. It has no graph garbage collector.
 
-## Install v0.1.0
+## Install from source
 
-This release targets [Adapton consensus v4](https://github.com/Adapton/adapton-consensus/tree/v4).
-
-Install directly from the tagged source with Git and pip.
+Install directly from the source with Git and pip.
 
 ```sh
-python -m pip install 'adapton-py @ git+https://github.com/Adapton/adapton-py.git@v0.1.0'
+python -m pip install 'adapton-py @ git+https://github.com/Adapton/adapton-py.git'
 ```
 
 ## Crossover plots
@@ -85,7 +83,7 @@ crossover through edit 16. The last four columns are total milliseconds at edit 
 This [benchmark](bench/) uses a balanced merge tree with 256-value leaves.
 It follows the [Rust crossover plots](https://github.com/Adapton/adapton-rs#crossover-plots)
 in presentation. The fixed blocks and point replacements differ from report 94
-and the v4 consensus experiments. Prefix comparisons combine reduced demand
+and the shared consensus experiments. Prefix comparisons combine reduced demand
 and reuse. Only the full-output comparison asks both strategies for the same result.
 
 <details>
@@ -121,7 +119,7 @@ python3 bench/plot.py
 The plot script regenerates the SVGs and prints the replacement table rows.
 </details>
 
-## Consensus v6
+## Consensus
 
 ```sh
 git clone https://github.com/Adapton/adapton-consensus.git ../consensus
@@ -131,12 +129,16 @@ python -I -m unittest discover -s tests
 python -I tests/check.py ../consensus
 ```
 
-CI follows `consensus-ref`. Version 6 keeps the five v4 experiments and adds
-two rename histories and the six-slot scope trace. The full check also runs
-155 bounded chunking configurations through this engine, comparing all
-4,499 demand outputs and normalized history fingerprints with the shared
-standard. No timing threshold applies. Pass experiment names after the
-checkout path to run just those manifest cases.
+CI uses [`consensus-ref`](consensus-ref) to select the [adapton-consensus](https://github.com/Adapton/adapton-consensus) checkout.
+Run the shared experiments with that checkout to reproduce the check. The checker compares
+outputs with fresh computations and normalized DCG histories with the standard.
+Timing and crossover points are measured separately.
+
+This port is a **Secondary** member. Once the Core implementations agree on a change,
+Secondary ports can advance independently by updating their reference and rerunning the checks.
+See the [adoption process](https://github.com/Adapton/adapton-consensus/blob/main/WORKFLOW.md) and [member status](https://github.com/Adapton/adapton-consensus/blob/main/members.json).
+
+Pass experiment names after the checkout path to run just those manifest cases.
 
 The experiment algorithms are adapted to Python from
 [adapton-ml](https://github.com/Adapton/adapton-ml) and the
