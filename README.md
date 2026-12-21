@@ -1,5 +1,7 @@
 # adapton-py
 
+[Run the type checker and explore the experiment drivers](EXAMPLES.md)
+
 Pure Python, demand-driven incremental computation. Requires Python 3.10+
 and has no runtime dependencies. Install this checkout with
 `python -m pip install .`. The [reuse notebook](examples/reuse.ipynb)
