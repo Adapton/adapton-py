@@ -1,0 +1,18 @@
+name: Registry readiness
+on:
+  push:
+    branches: [release/registry-check-v9]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          HAS_PYPI_TOKEN: ${{ secrets.PYPI_TOKEN != '' }}
+          HAS_PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN != '' }}
+          HAS_TWINE_PASSWORD: ${{ secrets.TWINE_PASSWORD != '' }}
+        run: |
+          env | grep '^HAS_'
+          code=$(curl -sS -o pkg.json -w '%{http_code}' 'https://pypi.org/pypi/adapton-py/json')
+          echo "Registry response $code"
+          if [[ $code == 200 ]]; then jq '{name:.info.name,version:.info.version,urls:.info.project_urls}' pkg.json; fi
