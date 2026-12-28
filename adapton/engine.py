@@ -73,8 +73,9 @@ class Engine:
     arguments). Pass changing captures explicitly to a stable function.
     """
 
-    def __init__(self, *, history: bool = False, show: Callable = repr):
+    def __init__(self, *, history: bool = False, counts: bool = True, show: Callable = repr):
         self._logging = history
+        self._counting = history or counts
         self._show = show
         self._log = {"events": [], "nodes": [], "edges": []}
         self._nodes: dict[str, Node] = {}
@@ -155,7 +156,8 @@ class Engine:
         if self._logging or self._stack:
             e = self._link((c.name, "Now", self._clock), "get", v, project, label)
             self._event("addEdge", edgeId=e.id)
-        self._counts[1] += 1
+        if self._counting:
+            self._counts[1] += 1
         return v
 
     def thunk(self, name: str, fn: Callable[..., T], *args) -> Thunk[T]:
@@ -168,7 +170,8 @@ class Engine:
 
     def force(self, t: Thunk[T]) -> T:
         v = self._demand(self._nodes[t.name])
-        self._counts[2] += 1
+        if self._counting:
+            self._counts[2] += 1
         if self._logging and not self._stack:
             self._pending = t.name
         return v
@@ -269,7 +272,8 @@ class Engine:
 
     def _mark(self, e, dirty):
         if e.source is not TOP:
-            self._counts[6 if dirty else 7] += 1
+            if self._counting:
+                self._counts[6 if dirty else 7] += 1
         e.dirty = dirty
         self._event("edgeSignaled" if dirty else "edgeAligned", edgeId=e.id)
         self._edge_record(e)
@@ -331,7 +335,8 @@ class Engine:
         if not poke:
             if self._logging or self._stack:
                 self._event("addEdge", edgeId=self._link(n.id, "put", key).id)
-            self._counts[0] += 1
+            if self._counting:
+                self._counts[0] += 1
         if old and changed:
             self._signal(n)
 
@@ -340,7 +345,8 @@ class Engine:
             for e in n.trace:
                 if not e.dirty:
                     continue
-                self._counts[9] += 1
+                if self._counting:
+                    self._counts[9] += 1
                 target = self._nodes[e.target[0]]
                 if e.kind == "force":
                     # Recursive demand may replace this observation.
@@ -370,7 +376,8 @@ class Engine:
             if reuse is None:
                 self._event("addEdge", edgeId=e.id)
             self._event("forceBegin", edgeId=e.id, cacheMiss=True)
-            self._counts[3] += 1
+            if self._counting:
+                self._counts[3] += 1
         else:
             self._event("forceBegin", edgeId=e.id, cacheHit=cached[0])
             stale = any(a.dirty for a in n.trace)
@@ -378,10 +385,12 @@ class Engine:
                 self._event("repairBegin", nodeId=n.id)
             if not stale or self._repair(n):
                 if stale:
-                    self._counts[8] += 1
+                    if self._counting:
+                        self._counts[8] += 1
                     self._event("repairEnd", nodeId=n.id, outcome="aligned")
                 self._event("forceEnd", edgeId=e.id)
-                self._counts[5] += 1
+                if self._counting:
+                    self._counts[5] += 1
                 return cached[1]
             self._unlink(n)
             old_id = n.id
@@ -391,7 +400,8 @@ class Engine:
             self._node_record(n)
             self._event("addNode", nodeId=n.id)
             self._event("repairEnd", nodeId=old_id, outcome="reevaluated")
-            self._counts[4] += 1
+            if self._counting:
+                self._counts[4] += 1
         if n in self._stack:
             raise ValueError(f"Cyclic demand for {x}")
         start = self._clock
