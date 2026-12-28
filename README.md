@@ -2,8 +2,14 @@
 
 Pure Python, demand-driven incremental computation. Requires Python 3.10+
 and has no runtime dependencies. Install this checkout with
-`python -m pip install .`. The [reuse notebook](examples/reuse.ipynb)
+`python -m pip install .`. The [reuse notebook](https://github.com/Adapton/adapton-py/blob/v0.2.0/examples/reuse.ipynb)
 shows which computations run again across three different edits.
+
+Version 0.2.0 supports [Adapton consensus v9](https://github.com/Adapton/adapton-consensus/tree/v9), including Standing Demand.
+
+```sh
+python -m pip install adapton-py==0.2.0
+```
 
 ```python
 from adapton import Engine
@@ -64,9 +70,9 @@ measured medians. The vertical scale varies by panel.
 
 | 4,096 values | 8,192 values |
 |---|---|
-| ![4,096 values](bench/4096.svg) | ![8,192 values](bench/8192.svg) |
+| ![4,096 values](https://raw.githubusercontent.com/Adapton/adapton-py/v0.2.0/bench/4096.svg) | ![8,192 values](https://raw.githubusercontent.com/Adapton/adapton-py/v0.2.0/bench/8192.svg) |
 | **16,384 values** | **32,768 values** |
-| ![16,384 values](bench/16384.svg) | ![32,768 values](bench/32768.svg) |
+| ![16,384 values](https://raw.githubusercontent.com/Adapton/adapton-py/v0.2.0/bench/16384.svg) | ![32,768 values](https://raw.githubusercontent.com/Adapton/adapton-py/v0.2.0/bench/32768.svg) |
 
 The first three result columns give the earliest **measured edit count**
 at which the median DCG time beats a full sort and stays ahead at every
@@ -80,7 +86,7 @@ crossover through edit 16. The last four columns are total milliseconds at edit 
 | 16,384 | 1 | 1 | 1 | 69.68 | 16.32 | 9.37 | 26.24 |
 | 32,768 | 1 | 1 | 1 | 139.19 | 21.13 | 23.81 | 39.20 |
 
-This [benchmark](bench/) uses a balanced merge tree with 256-value leaves.
+This [benchmark](https://github.com/Adapton/adapton-py/tree/v0.2.0/bench/) uses a balanced merge tree with 256-value leaves.
 It follows the [Rust crossover plots](https://github.com/Adapton/adapton-rs#crossover-plots)
 in presentation. The fixed blocks and point replacements differ from report 94
 and the shared consensus experiments. Prefix comparisons combine reduced demand
@@ -100,12 +106,12 @@ Timing includes applying edits and retaining each output, excludes input
 generation and verification, and uses history off. Every prefix was checked
 element for element against the corresponding fresh sort after timing.
 
-For each size, [the runner](bench/run.py) discards one warm-up round and measures
+For each size, [the runner](https://github.com/Adapton/adapton-py/blob/v0.2.0/bench/run.py) discards one warm-up round and measures
 five seeds (11–15), rotating strategy order and shuffling checkpoints.
 Each checkpoint starts a fresh graph. Input values follow the Park–Miller
 recurrence (multiplier 48271). Edit i, starting at zero, writes −i−1 to
 block (11 + 37i) modulo the block count. The 10% demand rounds down.
-[Raw nanoseconds](bench/samples.csv) include runtime and GC noise.
+[Raw nanoseconds](https://github.com/Adapton/adapton-py/blob/v0.2.0/bench/samples.csv) include runtime and GC noise.
 
 Measured on a shared Linux Xeon Platinum 8573C host with CPython 3.12.16.
 Use these results for comparisons within this port. Near ties can change
@@ -129,7 +135,7 @@ python -I -m unittest discover -s tests
 python -I tests/check.py ../consensus
 ```
 
-CI uses [`consensus-ref`](consensus-ref) to select the [adapton-consensus](https://github.com/Adapton/adapton-consensus) checkout.
+CI uses [`consensus-ref`](https://github.com/Adapton/adapton-py/blob/v0.2.0/consensus-ref) to select the [adapton-consensus](https://github.com/Adapton/adapton-consensus) checkout.
 Run the shared experiments with that checkout to reproduce the check. The checker compares
 outputs with fresh computations and normalized DCG histories with the standard.
 Timing and crossover points are measured separately.
