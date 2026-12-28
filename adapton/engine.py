@@ -83,11 +83,22 @@ class Engine:
         self._scope = ""
         self._clock = 0
         self._serial = 1000
-        self._counts = [0] * 6
+        self._counts = [0] * 10
+        self._pending = None
+        self._baselines = {}
+
+    def standing_group(self):
+        return StandingGroup(self)
 
     def counts(self) -> tuple[int, ...]:
         """Puts, gets, forces, misses, re-evaluations and reuses."""
+        return tuple(self._counts[:6])
+
+    def counts_v8(self):
         return tuple(self._counts)
+
+    def reset_stats(self):
+        self._counts[:] = [0] * 10
 
     def history(self) -> dict:
         """Detached, JSON-serializable snapshot of all three streams."""
@@ -158,7 +169,35 @@ class Engine:
     def force(self, t: Thunk[T]) -> T:
         v = self._demand(self._nodes[t.name])
         self._counts[2] += 1
+        if self._logging and not self._stack:
+            self._pending = t.name
         return v
+
+    def checkpoint(self, root: Thunk):
+        if not self._logging:
+            return None
+        if self._stack or root.name != self._pending:
+            raise ValueError("expected last completed outer force")
+        self._pending = None
+        previous, old = self._baselines.get(root.name, (None, {}))
+        rows, current = [], {}
+        for name, n in self._nodes.items():
+            cell = n.body is None
+            ready = cell or n.result is not None
+            value = n.key if cell else n.result[1] if ready else None
+            current[name] = (n.id, ready, value)
+            before, known, prior = old.get(name, (None, False, None))
+            relation = ("unevaluated" if not ready else "new" if before is None
+                        else "unknown" if not known else "same" if _same(prior, value)
+                        else "changed")
+            rows.append(dict(before=before, after=n.id, kind="cell" if cell else "result",
+                             relation=relation))
+        end = len(self._log["events"])
+        self._baselines[root.name] = end, current
+        cp = dict(eventCount=end, previousEventCount=previous,
+                  root=self._nodes[root.name].id, comparisons=rows)
+        self._log.setdefault("checkpoints", []).append(cp)
+        return deepcopy(cp)
 
     def _event(self, kind, **fields):
         if self._logging:
@@ -229,6 +268,8 @@ class Engine:
         n.trace.clear()
 
     def _mark(self, e, dirty):
+        if e.source is not TOP:
+            self._counts[6 if dirty else 7] += 1
         e.dirty = dirty
         self._event("edgeSignaled" if dirty else "edgeAligned", edgeId=e.id)
         self._edge_record(e)
@@ -299,6 +340,7 @@ class Engine:
             for e in n.trace:
                 if not e.dirty:
                     continue
+                self._counts[9] += 1
                 target = self._nodes[e.target[0]]
                 if e.kind == "force":
                     # Recursive demand may replace this observation.
@@ -336,6 +378,7 @@ class Engine:
                 self._event("repairBegin", nodeId=n.id)
             if not stale or self._repair(n):
                 if stale:
+                    self._counts[8] += 1
                     self._event("repairEnd", nodeId=n.id, outcome="aligned")
                 self._event("forceEnd", edgeId=e.id)
                 self._counts[5] += 1
@@ -373,3 +416,33 @@ class Engine:
         self._event("updateEdge", edgeId=e.id)
         self._edge_record(e)
         return v
+
+
+class Observer(Generic[T]):
+    def __init__(self, group, root: Thunk[T]):
+        self._group = group
+        self._root = root
+
+    def release(self):
+        self._group._live.pop(self, None)
+
+    def value(self) -> T:
+        if self not in self._group._live:
+            raise RuntimeError("released observer")
+        return self._group._engine.force(self._root)
+
+
+class StandingGroup:
+    def __init__(self, engine):
+        self._engine = engine
+        self._live = {}
+
+    def observe(self, root: Thunk[T]) -> Observer[T]:
+        self._engine.force(root)
+        handle = Observer(self, root)
+        self._live[handle] = root
+        return handle
+
+    def stabilize(self):
+        for root in self._live.values():
+            self._engine.force(root)
