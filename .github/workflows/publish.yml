@@ -1,0 +1,58 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: >-
+      (github.event_name == 'push' && github.event.before == 'fe2a96903f5ded381d96c50ea1cbf0ad2a75cfd2') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/tags/v0.2.0')
+    uses: ./.github/workflows/consensus.yml
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - name: Release the tested commit and archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          test -f dist/adapton_py-0.2.0-py3-none-any.whl && test -f dist/adapton_py-0.2.0.tar.gz
+          sha256sum dist/*
+          if ! gh release view v0.2.0 >/dev/null 2>&1; then
+            gh release create v0.2.0 dist/* --target "$GITHUB_SHA" \
+              --title 'v0.2.0 — Standing Demand (consensus v9)' \
+              --notes 'Observe roots, stabilize live registrations in order after edits, and release individual observers. Includes v8 checkpoints and counts. CI checks both v9 scripts against ordinary demand, exercises mixed workloads and tests the installed package.'
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/v0.2.0" --jq .sha)" = "$GITHUB_SHA"
+          gh release view v0.2.0 --json url,isDraft,assets --jq '{url,isDraft,files:[.assets[].name]}'
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Verify registry hashes
+        run: |
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 5 https://pypi.org/pypi/adapton-py/0.2.0/json -o metadata.json
+          for file in dist/*; do
+            digest=$(jq -er --arg file "$(basename "$file")" '.urls[] | select(.filename == $file) | .digests.sha256' metadata.json)
+            echo "$digest  $file" | sha256sum -c -
+          done

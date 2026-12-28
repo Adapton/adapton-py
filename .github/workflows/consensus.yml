@@ -5,6 +5,7 @@ on:
     paths-ignore: ['**/*.md', '**/*.svg', '**/*.png']
   pull_request:
     paths-ignore: ['**/*.md', '**/*.svg', '**/*.png']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,20 +39,32 @@ jobs:
           python3 tests/v8.py ../consensus
           python3 tests/mixed.py ../consensus
           python3 -I tests/check.py ../consensus | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
-  tag:
-    needs: consensus
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.event.before == '310c5f8bd51beb5a6de77cae239e434840a5db85' &&
-      startsWith(github.event.head_commit.message, 'Release v0.1.0 for consensus v4')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Create v0.1.0 on the tested commit
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Exercise Standing Demand from a clean package install
+        working-directory: self
+        shell: bash
         run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-            -f ref=refs/tags/v0.1.0 -f sha="$GITHUB_SHA"
+          python -m pip install build twine
+          python -m build --outdir package-out
+          python -m twine check --strict package-out/*
+          python -m venv "$RUNNER_TEMP/consumer"
+          "$RUNNER_TEMP/consumer/bin/python" -m pip install --no-deps package-out/*.whl
+          "$RUNNER_TEMP/consumer/bin/python" -I - <<'PY'
+          from adapton import Engine
+          g = Engine()
+          x = g.cell("input", 20)
+          root = g.thunk("double", lambda c: 2 * g.get(c), x)
+          group = g.standing_group()
+          h = group.observe(root)
+          assert h.value() == 40
+          g.put(x, 21)
+          group.stabilize()
+          assert h.value() == 42
+          h.release()
+          assert g.force(root) == 42
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: self/package-out/*
+          if-no-files-found: error
+          overwrite: true
