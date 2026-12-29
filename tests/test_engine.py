@@ -6,6 +6,19 @@ from adapton import Engine
 
 
 class EngineTests(unittest.TestCase):
+    def test_one_leaf_does_not_accumulate_readers(self):
+        g = Engine(history=False)
+        x, y = g.cell("x", 0), g.cell("y", 0)
+        total = g.thunk("sum", lambda: g.get(x) + g.get(y))
+        root = g.thunk("root", lambda: g.force(total))
+        self.assertEqual(g.force(root), 0)
+        for i in range(1, 101):
+            g.put(x, i % 2)
+            self.assertEqual(g.force(root), i % 2)
+            self.assertEqual(sum(map(len, g._readers.values())), 3)
+        g.put(y, 7)
+        self.assertEqual(g.force(root), 7)
+
     def test_type_changes_survive_repair(self):
         g = Engine()
         x = g.cell("x", (1,))
